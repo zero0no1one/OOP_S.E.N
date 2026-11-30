@@ -1,95 +1,129 @@
 # 📍 StudySpot Map
 
-> **Find, rate, and navigate to the best study spots on campus.**
+> Find, rate, and navigate to study spots around campus.
 
-An Android study-spot app centered on Batangas State University – The National Engineering University, Alangilan. React provides the interface, Capacitor packages it as an Android app, Java 21 / Spring Boot provides the REST API, and Supabase PostgreSQL stores spots, ratings, reviews, reports, and map pins.
+StudySpot Map is an Android app for anyone who needs a good place to study, such as students and remote workers. It shows study places such as libraries, cafes, classrooms, lounges, study hubs, and parks on a map. You can rate them on six criteria, warn others about problems like broken outlets or slow Wi-Fi, and get in-app directions to get there.
+
+## Current version
+
+![Version](https://img.shields.io/badge/version-2.0.0-blue) ![Platform](https://img.shields.io/badge/platform-Android-green) ![Flutter](https://img.shields.io/badge/frontend-Flutter-blue) ![Java](https://img.shields.io/badge/backend-Java%2021-orange)
+
+Version **2.0.0 (build 20)** uses Flutter and Dart for the Android interface. The Java/Spring Boot backend runs on Render and uses Supabase PostgreSQL for shared data. The former React/Capacitor application remains in `frontend/` for reference; it is not the current mobile application.
 
 ## Features
 
-- Leaflet and OpenStreetMap campus map with no map API key.
-- Add spots, pin locations, rate six criteria, write reviews, report issues, and bookmark spots.
-- Navigation stays inside StudySpot. Open a pinned spot, tap **Navigate here**, then **Use GPS & route** or **Choose start on map**. The app draws a walking route, estimates walking time, and provides a scrollable directions list. **Start live guidance** follows foreground GPS; **Pause guidance**, closing navigation, or hiding the app stops the watch. **Recalculate** explicitly requests a new route. Routes follow mapped paths and can stop short of an indoor destination; the app displays the remaining gap.
-- Opening and closing times use a compact popup with a scrollable list capped at 220px (about five choices).
-- Tap **Use my location** for a GPS snapshot, a map marker, and straight-line distances to pinned spots. Tap **Refresh my location** after moving.
-- GPS uses the free Capacitor Geolocation plugin and the device's location service. Distances are calculated on the device with the Haversine formula; they are not walking routes or travel times.
-- GPS is requested on tap. Normal GPS distance snapshots expire after five minutes. Live navigation watches run only while its screen is active and visible. Position is not saved to Java or Supabase. Map tiles load for the visible area; routing sends coordinates as described below.
-- Demo mode starts empty and resets changes on reload. Live records persist in Supabase.
+- **Explore:** Search and filter study spots by place type and study preferences. Clear filters when no spots match.
+- **Campus map:** View and add location pins using OpenStreetMap.
+- **Ratings and reviews:** Rate six criteria using stars: Quiet, Outlets, Space, Clean, Wi-Fi, and Comfort. View numeric averages and submit written reviews.
+- **Study spot recommendations:** Scores use place-type weights or the user's selected study criteria.
+- **Opening hours:** Minute-level AM/PM schedules, overnight hours, 24-hour operation, and open/closed status based on Philippine time (UTC+8).
+- **Bookmarks:** Save favorite spots locally on the device.
+- **Issue reporting:** Report broken outlets, slow or unavailable Wi-Fi, noise, cleanliness issues, overcrowding, and other concerns.
+- **GPS and navigation:** View location and distance, request routes, and follow foreground live guidance with pause and explicit recalculation.
+- **Shared data:** Add spots, ratings, reviews, and reports through the online backend. Refresh to retrieve other users' updates.
 
-## OOP Principles Applied
+### Supported place types
 
-The object-oriented code is in the Java / Spring Boot backend (`backend/src/main/java/studyspot/`) and the Android shell (`MainActivity.java`). The React frontend is built from modules and function components that follow the same ideas of hiding details and exposing a small interface.
+| | |
+| --- | --- |
+| Library | Cafe |
+| Classrooms | Student Lounges |
+| Study Hubs | Park or Botanical Gardens |
 
-### Encapsulation
-- `StudySpot.java` keeps its database handle as a `private final JdbcClient db`, injected through the constructor, so outside code cannot replace or change it.
-- Allowed values are kept in `private static final Set<String>` constants (`ZONES`, `TYPES`, `ISSUES`).
-- Validation helpers (`clean`, `require`, `validateLocation`, `addToSpot`) are `private static`, so they cannot be called from outside the class.
-- Request bodies are Java `record`s (`SpotInput`, `RatingInput`, `ReportInput`, `LocationInput`) whose fields are private and final, so a request cannot be changed after it is received.
-- On the frontend, `useLocation.js` keeps GPS state and watch handling to itself, and `routeClient.js` hides how a route is fetched.
+### Travel modes
 
-### Inheritance
-- `MainActivity extends BridgeActivity` inherits Capacitor's Android web-view and plugin behavior, so the app's activity is a one-line class.
-- `MobileCors implements WebMvcConfigurer` inherits Spring MVC's configuration contract and only supplies the CORS rules for the Android app.
+| Mode | Current behavior |
+| --- | --- |
+| Walk | Mapped walking routes and estimated travel time |
+| Car | Mapped driving routes and estimated travel time |
+| Motorcycle | Clearly labeled car-route approximation; no motorcycle ETA |
+| Jeepney | Journey-planning interface and backend; verified street paths are not yet published, so journeys are currently unavailable |
 
-### Polymorphism
-- `MobileCors` overrides `addCorsMappings(CorsRegistry)`. Spring calls it through the `WebMvcConfigurer` type without knowing the concrete class.
-- Spring picks a different `@ExceptionHandler` depending on the exception type: `ResponseStatusException` returns its own status and message, and `DataIntegrityViolationException` returns `409 Conflict`.
-- `StudySpot` depends on `JdbcClient` rather than a specific database driver.
+### Documented jeepney routes
 
-### Abstraction
-- The REST API (`GET/POST /api/spots`, `/ratings`, `/reports`, `PUT /location`) is a simple contract. The frontend never sees SQL or JDBC.
-- `JdbcClient` hides JDBC connections, statements, and result sets behind `db.sql(...).query(...)`.
-- Frontend modules separate concerns: `distance.js` (Haversine math), `navigation.js` (route parsing and progress), `routeClient.js` (route requests), and `model.js` (rating scores and open/closed rules).
+The repository includes the following research routes, based on [Batangas City Ordinance No. 23, Series of 2019](https://www.batangascity.gov.ph/web/images/Ordinances2019/ORDINANCENO.23S.2019.pdf):
 
-## Project Structure
+| Route | Signboard | Street geometry |
+| --- | --- | --- |
+| Batangas – Alangilan | Alangilan | Not yet verified |
+| Batangas – Balagtas | Balagtas | Not yet verified |
 
-```text
-OOP_S.E.N/
-├─ .gitignore
-├─ README.md
-├─ Start-StudySpot.cmd
-├─ start-backend.ps1
-├─ backend/
-│  ├─ pom.xml
-│  ├─ supabase-ca.crt
-│  └─ src/main/
-│     ├─ java/studyspot/
-│     │  ├─ StudySpot.java
-│     │  └─ MobileCors.java
-│     └─ resources/
-│        └─ application.properties
-├─ frontend/
-│  ├─ index.html
-│  ├─ package.json
-│  ├─ capacitor.config.json
-│  ├─ vite.config.js
-│  ├─ android/
-│  │  └─ app/src/main/java/app/studyspot/map/MainActivity.java
-│  ├─ ios/
-│  └─ src/
-│     ├─ main.jsx
-│     ├─ CampusMap.jsx
-│     ├─ NavigationScreen.jsx
-│     ├─ NavigationLink.jsx
-│     ├─ TimePicker.jsx
-│     ├─ useLocation.js
-│     ├─ routeClient.js
-│     ├─ navigation.js
-│     ├─ distance.js
-│     ├─ model.js
-│     ├─ style.css
-│     ├─ distance.test.js
-│     └─ navigation.test.js
-├─ supabase/
-│  ├─ setup.sql
-│  └─ add-map-coordinates.sql
-└─ docs/
-   └─ android-testing.md
+These routes are included for documentation even though their street geometry, boarding landmarks, and directions are not yet verified. They remain unpublished in the app’s route database.
+
+Jeepney route names alone do not establish verified street geometry. The planner supports direct rides and up to two transfers, but actual mapped-walking ranking and real journey validation remain pending. No fares, schedules, or live arrivals are provided.
+
+## Technology stack
+
+| Component | Technology |
+| --- | --- |
+| Android application | Flutter / Dart |
+| Map | flutter_map, OpenStreetMap, latlong2 |
+| Location | geolocator |
+| Local bookmarks | shared_preferences |
+| API communication | Dart http |
+| Backend | Java 21, Spring Boot 3.5.16, JdbcClient |
+| Database | Supabase PostgreSQL |
+| Hosting | Render, Docker |
+| Build tools | Flutter SDK, Android SDK/NDK, Gradle, Maven |
+| Legacy frontend | React, Vite, Capacitor, Leaflet |
+
+## System architecture
+
+```mermaid
+flowchart TD
+    A[Flutter Android application] -->|HTTPS REST API| B[Java Spring Boot on Render]
+    B -->|JDBC| C[(Supabase PostgreSQL)]
+    A --> D[Local bookmarks]
+    A --> E[Device GPS]
+    A --> F[OpenStreetMap tiles]
+    A --> G[FOSSGIS / OSRM routing]
 ```
 
-### UML Class Diagram
+The current application connects automatically to `https://studyspot-api-l67a.onrender.com`. It has no demo or connection setup screen. Allow up to two minutes for a cold backend startup. Internet access is required for shared data, map tiles, and route requests.
+
+## Object-oriented programming principles
+
+### Encapsulation
+
+- `StudySpot` keeps its database dependency in a private final `JdbcClient` field and uses internal validation helpers.
+- Java records represent request data and opening-hour values with immutable fields.
+- Flutter state classes such as `_HomeState` and `_NavigationPageState` manage their screen state internally.
+
+### Inheritance
+
+- `StudySpotApp` and `SpotCard` extend Flutter's `StatelessWidget`.
+- `Home`, `AddSpot`, and `NavigationPage` extend `StatefulWidget`; their state classes extend `State<T>`.
+- The current native Android `MainActivity`, included in the source archive, extends Flutter's activity class.
+
+### Polymorphism
+
+- Flutter widgets override `build()` to provide different interfaces through the common widget framework.
+- Stateful widgets override `createState()` to return their corresponding state implementations.
+- `MobileCors` implements Spring's `WebMvcConfigurer` interface and overrides `addCorsMappings()`.
+
+### Abstraction
+
+- The Flutter `Api` class separates HTTP communication from the user interface.
+- The `Spot` model provides methods for calculating scores and checking opening hours without exposing those calculations to every screen.
+- `OpeningHours` centralizes schedule validation and compatibility with older clients.
+- REST endpoints and `JdbcClient` hide database implementation details from the mobile application.
+
+### UML class diagram (selected classes)
 
 ```mermaid
 classDiagram
+    class StatelessWidget
+    class StatefulWidget
+    class StudySpotApp
+    class Home
+    class AddSpot
+    class NavigationPage
+    class Spot {
+        +average(index) double
+        +score() double
+        +isOpen(utc) bool
+    }
+    class Api
     class StudySpot {
         -JdbcClient db
         +list()
@@ -98,57 +132,131 @@ classDiagram
         +rate(id, RatingInput)
         +report(id, ReportInput)
     }
-    class SpotInput {
+    class OpeningHours {
         <<record>>
+        +from()
     }
-    class RatingInput {
-        <<record>>
-    }
-    class ReportInput {
-        <<record>>
-    }
+    class JeepneyController
+    class MobileCors
     class WebMvcConfigurer {
         <<interface>>
     }
-    class MobileCors {
-        +addCorsMappings()
-    }
-    class BridgeActivity
-    class MainActivity
-
-    StudySpot ..> SpotInput : receives
-    StudySpot ..> RatingInput : receives
-    StudySpot ..> ReportInput : receives
-    MobileCors ..|> WebMvcConfigurer : implements
-    MainActivity --|> BridgeActivity : extends
+    StudySpotApp --|> StatelessWidget
+    Home --|> StatefulWidget
+    AddSpot --|> StatefulWidget
+    NavigationPage --|> StatefulWidget
+    Home ..> Spot
+    StudySpot ..> OpeningHours
+    MobileCors ..|> WebMvcConfigurer
+    Api ..> StudySpot : REST API
+    Api ..> JeepneyController : journey API
 ```
 
-## How to Run the Program
+## Repository structure
 
-The steps below cover the requirements, the browser demo, the Java backend, and the Android APK.
+```text
+OOP_S.E.N/
+├── README.md
+├── Build-Flutter-Android.ps1
+├── StudySpot-Flutter-source.zip
+├── Dockerfile
+├── Start-StudySpot.cmd          # Legacy local backend launcher
+├── start-backend.ps1
+├── mobile_flutter/             # Current Android application
+│   ├── README.md
+│   ├── pubspec.yaml
+│   ├── pubspec.lock
+│   ├── analysis_options.yaml
+│   └── lib/
+│       ├── main.dart           # Screens, map, forms and bookmarks
+│       ├── data.dart           # Models, scoring and API client
+│       └── navigation.dart     # Routing and GPS guidance
+├── backend/
+│   ├── pom.xml
+│   ├── supabase-ca.crt
+│   └── src/main/
+│       ├── java/studyspot/
+│       │   ├── StudySpot.java
+│       │   ├── OpeningHours.java
+│       │   ├── JeepneyController.java
+│       │   └── MobileCors.java
+│       └── resources/application.properties
+├── supabase/
+│   ├── setup.sql
+│   └── add-map-coordinates.sql
+├── frontend/                   # Legacy React/Capacitor application
+└── docs/android-testing.md     # Historical Android 1.6.1 test report
+```
+
+The complete source archive also contains the Flutter native Android project, Gradle wrapper, Flutter tests, database migration scripts, and delivery verification notes. These files are not all present as standalone files in the repository snapshot. Keep the archive alongside the build helper.
+
+## Getting started
 
 ### Requirements
 
-- Node.js 22.12+ and npm
-- Java JDK 21 and Maven 3.9+
-- Android Studio with Android SDK 36 for an APK build
-- A configured Supabase database for live mode; demo mode needs no database
+- Git
+- Flutter 3.50.1 (version specified in the mobile project documentation)
+- Java JDK 21
+- Android Studio with Android SDK and NDK
+- Android device running API 24 or newer
+- Maven 3.9+ for backend development
 
-### Run the browser demo
+Clone the repository:
 
 ```powershell
-cd frontend
-npm ci
-npm run dev
+git clone https://github.com/zero0no1one/OOP_S.E.N.git
+cd OOP_S.E.N
+flutter doctor
+flutter doctor --android-licenses
 ```
 
-Open http://localhost:5173/?demo. Browser location requires permission and HTTPS or localhost. An ordinary HTTP LAN address does not support browser GPS; use the Android APK on a phone. Internet access is needed for map tiles.
+### Build the current Android APK (Windows)
 
-### Run the Java backend
+From the repository root, run:
 
-The database schema scripts are in `supabase/`. For a **new database**, run `setup.sql` and then `add-map-coordinates.sql` once using the Supabase SQL Editor. These scripts are already applied to the original project's database; do not rerun them there. Set a password for the dedicated `studyspot_api` database login privately in Supabase. No database password or API secret is included in this repository.
+```powershell
+./Build-Flutter-Android.ps1
+```
 
-Build the backend:
+If the native Android project is missing, the helper restores missing Flutter files from `StudySpot-Flutter-source.zip` without overwriting existing files. It installs dependencies and builds a release APK.
+
+Output:
+
+```text
+mobile_flutter/build/app/outputs/flutter-apk/app-release.apk
+```
+
+Alternatively, extract the complete archive into a separate folder, open its `mobile_flutter` directory, and run:
+
+```powershell
+flutter pub get
+flutter analyze --no-fatal-infos
+flutter test
+flutter build apk --release
+```
+
+Install the resulting APK on an Android device. For development with a connected device, use `flutter devices` and `flutter run` from the complete Flutter project.
+
+### Updating an existing installation
+
+The application ID remains `app.studyspot.map`. To update an existing installation, use the original private signing key via `STUDYSPOT_KEYSTORE` and the appropriate signing credentials. Do not commit signing keys or passwords. A differently signed APK cannot update the original installation. The native activity includes one-time migration of legacy WebView bookmarks; physical upgrade verification is still pending. Do not uninstall the old app before testing migration.
+
+## Backend and database setup
+
+The existing hosted API is used automatically by the Flutter client. A separate backend is only necessary for development or independent deployment.
+
+### Supabase
+
+For a fresh database, apply the following scripts in order using the Supabase SQL Editor:
+
+1. `setup.sql`
+2. `add-map-coordinates.sql`
+3. `expand-place-types.sql`
+4. `minute-hours-and-jeepneys.sql`
+
+The last two scripts are inside `StudySpot-Flutter-source.zip`. For an existing project database, apply only outstanding migrations; never rerun the initial setup on existing data. The optional `jeepney-research.sql` seed is unpublished research data, not verified route coverage.
+
+### Java backend
 
 ```powershell
 cd backend
@@ -157,100 +265,70 @@ cd ..
 ./start-backend.ps1 -DbHost 'YOUR-DATABASE-HOST' -DbUser 'YOUR-DATABASE-USERNAME'
 ```
 
-The script prompts for the database password without displaying it. It defaults to the original project's public database hostname and `studyspot_api` username. For a Session pooler, pass its hostname, port, and the `studyspot_api.PROJECT_REF` username using `-DbHost`, `-DbPort`, and `-DbUser`. Use the connection settings from your project's dashboard. The bundled public CA certificate is used for TLS certificate verification; use `-CertificatePath` if your project requires a different CA.
+Use your project's actual connection settings. The script prompts for the database password. Render deployment uses the root `Dockerfile` and server-side environment variables `DB_JDBC_URL`, `DB_USER`, and `DB_PASSWORD`. Use TLS certificate verification and keep credentials out of source control. The Flutter API origin is defined in `mobile_flutter/lib/data.dart`; change it for a separate deployment if necessary.
 
-For local browser live mode, keep Java on port 8080, run the frontend, and open http://localhost:5173 without `?demo`. Vite proxies `/api` to Java on port 8080.
+### REST API
 
-For Android testing, start Java on your local network:
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/spots` | Retrieve spots, ratings and reports |
+| POST | `/api/spots` | Create a study spot |
+| PUT | `/api/spots/{id}/location` | Set map coordinates |
+| POST | `/api/spots/{id}/ratings` | Submit a rating and review |
+| POST | `/api/spots/{id}/reports` | Report an issue |
+| GET | `/api/jeepney/journey` | Request a jeepney journey when verified coverage exists |
+
+New spot requests support `opensMinute`, `closesMinute` (0–1439), and `open24Hours`. Legacy whole-hour requests remain supported. Older clients cannot represent exact overnight schedules.
+
+## Testing and verification
+
+After restoring or extracting the complete Flutter project:
 
 ```powershell
-./start-backend.ps1 -LocalNetwork -Port 8081
+cd mobile_flutter
+flutter pub get
+flutter test
+flutter analyze --no-fatal-infos
 ```
 
-Keep the PC and phone on the same Wi-Fi. Enter `http://YOUR-PC-WIFI-IP:8081` on the app's Connection screen. Windows may ask whether to allow Java on your private network. The Java server must remain running. `Start-StudySpot.cmd` launches this mode after the backend has been built.
+The bundled delivery notes report eight passing Flutter tests covering schedules, star inputs, save recovery, pending-save protection, minute selection, route errors, and navigation progress. They also report isolated database migration checks and transactional API write/readback checks. These are recorded project results, not a new test run.
 
-For other hosts, Java also supports `DB_JDBC_URL`, `DB_USER`, `DB_PASSWORD`, and `SERVER_ADDRESS` environment variables. The JDBC URL must use `sslmode=verify-full` and the appropriate `sslrootcert` path. Store credentials in the hosting environment, never in frontend variables.
+Physical Android testing still needs to verify fresh installation, upgrade and bookmark migration, GPS movement, denied/approximate permissions, and Wi-Fi/mobile-data behavior. The [historical Android test report](docs/android-testing.md) concerns version 1.6.1 in demo mode and does not establish verification of version 2.0.0.
 
-### Build an Android APK
+## Privacy and limitations
+
+- GPS is requested with permission; live guidance stops when paused, closed, or backgrounded. GPS history is not stored.
+- Explicit routing requests send endpoints to FOSSGIS/OSRM; jeepney planning sends endpoints to Java.
+- Public map and routing services have usage limits and no guaranteed availability. No bulk/offline tile downloading is implemented.
+- Shared submissions are anonymous; authentication and moderation are needed before broad public deployment.
+- Bookmarks are device-local; shared records are refreshed rather than pushed in real time.
+- The current supported platform is Android, not iOS.
+
+## Legacy application
+
+The `frontend/` directory contains the previous React/Vite/Capacitor application. For historical browser demo testing only:
 
 ```powershell
 cd frontend
 npm ci
-npm run build
-npx cap sync android
-npx cap open android
+npm run dev
 ```
 
-In Android Studio, install the requested SDK, let Gradle sync, and build the debug APK. Alternatively, with JDK 21, `ANDROID_HOME`, and the SDK configured:
+Open `http://localhost:5173/?demo`. This is not the Flutter application. See [current mobile documentation](mobile_flutter/README.md) for the active build.
 
-```powershell
-cd android
-./gradlew.bat assembleDebug
-```
-
-The output is `frontend/android/app/build/outputs/apk/debug/app-debug.apk`. The debug build allows local HTTP for Wi-Fi testing. For public use, host the Java backend at an HTTPS URL. This prototype uses anonymous submissions; authentication and moderation need to be added before a public deployment.
-
-Location permissions are declared in the Android manifest. Test on a physical phone with Location enabled: allow or deny permission, refresh after moving, and compare distances to a known pin. No background location permission is requested. iOS source is included but has not been built or tested here; run `npx cap sync ios` on a Mac before building with Xcode.
-
-### Tests
-
-```powershell
-cd frontend
-node --test src/distance.test.js src/navigation.test.js
-npm run build
-```
-
-Tests cover distance math, invalid coordinates, the dedicated foot-route endpoint, missing routes, maneuver instructions, route progress, and off-route detection. A public-campus route request also succeeded. Test both scrollable time pickers and GPS navigation on a physical Android phone.
-
-## Sample Screenshots / Output / Highlights
-
-| Campus Map | Spot Details & Ratings |
-| :---: | :---: |
-| ![Campus map](docs/screenshots/map.png) | ![Spot details](docs/screenshots/spot-details.png) |
-
-| Walking Navigation | Add a Spot |
-| :---: | :---: |
-| ![Navigation](docs/screenshots/navigation.png) | ![Add spot](docs/screenshots/add-spot.png) |
-
-**Highlights**
-- Walking routes with turn-by-turn directions drawn right on the campus map.
-- Live GPS guidance that stops when you pause or leave the screen.
-- Demo mode works with no database, which is great for quick trials.
-- Android GPS and navigation results are documented in [`docs/android-testing.md`](docs/android-testing.md).
-
-## APIs and free services
-
-- [Leaflet](https://leafletjs.com/) renders the map.
-- [OpenStreetMap](https://www.openstreetmap.org/copyright) supplies map tiles, subject to its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). Attribution remains visible. No bulk/offline downloading is implemented.
-- [Capacitor Geolocation](https://capacitorjs.com/docs/apis/geolocation) reads device location with permission. No paid routing API is used.
-- The free FOSSGIS / OSRM foot service calculates routes without an API key. Pressing a route button sends the start and destination coordinates to that service, which logs requests. Live GPS updates stay in memory until the user explicitly recalculates. Route requests are limited to one every 1.2 seconds per app, with no automatic rerouting or bulk requests. Public service availability is not guaranteed; heavy usage requires arranging hosting. See https://routing.openstreetmap.de/about.html for attribution, privacy, and usage terms.
-- The Java backend connects to Supabase through JDBC. Your Supabase plan's quotas still apply.
-
-| Method | Route | Purpose |
-| --- | --- | --- |
-| GET | `/api/spots` | Load spots, ratings, and reports |
-| POST | `/api/spots` | Create a spot |
-| POST | `/api/spots/{id}/ratings` | Add a rating and review |
-| POST | `/api/spots/{id}/reports` | Report an issue |
-| PUT | `/api/spots/{id}/location` | Set a spot's map coordinates |
-
-## Thank You
-
-Thank you for checking out **StudySpot Map**! We built it to make finding a quiet, comfortable place to study on campus a little easier for every student. Happy studying! 📚
-
-## Team Members
+## Team members
 
 | Name | Role | GitHub |
 | --- | --- | --- |
 | Edzel | Team Leader | [@zero0no1one](https://github.com/zero0no1one) |
-| *Member name* | *Role* | *@username* |
-| *Member name* | *Role* | *@username* |
+| Sherwin | Android GPS & Navigation Testing | [@sherwinjrr](https://github.com/sherwinjrr) |
+| Nicole | Features and Design | [@nxkolin](https://github.com/nxkolin) |
 
-## Acknowledgment
 
-We would like to thank:
+- [Flutter](https://flutter.dev/) and [Dart](https://dart.dev/)
+- [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and [tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
+- [FOSSGIS / OSRM routing service](https://routing.openstreetmap.de/about.html)
+- [Spring Boot](https://spring.io/projects/spring-boot), [Supabase](https://supabase.com/), and [Render](https://render.com/)
+- React, Capacitor, and Leaflet for the original prototype
 
-- **Our instructor**, *[Instructor name]*, for the guidance and feedback throughout this project.
-- **Batangas State University – The National Engineering University, Alangilan**, for the campus that inspired this app.
-- The open-source communities behind **Leaflet**, **OpenStreetMap**, **OSRM / FOSSGIS**, **Capacitor**, **React**, and **Spring Boot**.
-- **Supabase** for the free PostgreSQL hosting used by live mode.
+Thank you for checking out **StudySpot Map**. Happy studying! 📚
