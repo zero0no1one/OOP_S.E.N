@@ -48,9 +48,6 @@ The repository includes the following research routes, based on [Batangas City O
 | Batangas – Alangilan | Alangilan | Not yet verified |
 | Batangas – Balagtas | Balagtas | Not yet verified |
 
-These routes are included for documentation even though their street geometry, boarding landmarks, and directions are not yet verified. They remain unpublished in the app’s route database.
-
-Jeepney route names alone do not establish verified street geometry. The planner supports direct rides and up to two transfers, but actual mapped-walking ranking and real journey validation remain pending. No fares, schedules, or live arrivals are provided.
 
 ## Technology stack
 
