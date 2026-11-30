@@ -98,7 +98,7 @@ class _HomeState extends State<Home> {
   Set<int> saved = {}, needs = {};
   String type = 'All', error = '';
   int tab = 0;
-  bool loading = true, gpsBusy = false;
+  bool loading = true, gpsBusy = false, bookmarksReady = false;
   Position? position;
   Timer? clock;
   final prefs = SharedPreferencesAsync();
@@ -123,7 +123,11 @@ class _HomeState extends State<Home> {
   Future<void> readSaved() async {
     final existing = await prefs.getStringList('saved_spots');
     if (existing != null) {
-      if (mounted) setState(() => saved = existing.map(int.parse).toSet());
+      if (mounted)
+        setState(() {
+          saved = existing.map(int.tryParse).whereType<int>().toSet();
+          bookmarksReady = true;
+        });
       return;
     }
     try {
@@ -135,7 +139,11 @@ class _HomeState extends State<Home> {
           ? values.whereType<num>().map((v) => v.toInt()).toSet()
           : <int>{};
       await prefs.setStringList('saved_spots', ids.map((id) => '$id').toList());
-      if (mounted) setState(() => saved = ids);
+      if (mounted)
+        setState(() {
+          saved = ids;
+          bookmarksReady = true;
+        });
     } catch (_) {
       /* Retry migration at the next launch if WebView storage is temporarily unavailable. */
     }
@@ -156,7 +164,17 @@ class _HomeState extends State<Home> {
     }
   }
 
-  Future<void> toggleSaved(Spot spot) async {
+  Future<bool> toggleSaved(Spot spot) async {
+    if (!bookmarksReady) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Bookmarks are still loading. Reopen the app if this persists.',
+          ),
+        ),
+      );
+      return false;
+    }
     final next = {...saved};
     if (!next.remove(spot.id)) next.add(spot.id);
     try {
@@ -165,6 +183,7 @@ class _HomeState extends State<Home> {
         next.map((id) => '$id').toList(),
       );
       if (mounted) setState(() => saved = next);
+      return true;
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -173,6 +192,7 @@ class _HomeState extends State<Home> {
           ),
         );
       }
+      return false;
     }
   }
 
@@ -892,7 +912,7 @@ class SpotDetails extends StatefulWidget {
   final Spot spot;
   final Api api;
   final bool saved;
-  final Future<void> Function() bookmark;
+  final Future<bool> Function() bookmark;
   final Position? position;
   const SpotDetails({
     super.key,
@@ -944,8 +964,8 @@ class _SpotDetailsState extends State<SpotDetails> {
           IconButton(
             tooltip: saved ? 'Remove bookmark' : 'Save spot',
             onPressed: () async {
-              await widget.bookmark();
-              if (mounted) setState(() => saved = !saved);
+              final success = await widget.bookmark();
+              if (mounted && success) setState(() => saved = !saved);
             },
             icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
           ),
