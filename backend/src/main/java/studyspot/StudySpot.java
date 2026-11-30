@@ -44,7 +44,7 @@ public class StudySpot {
             """).query(String.class).single();
     }
 
-    record SpotInput(String name, String type, Integer opens, Integer closes, Double latitude, Double longitude) {}
+    record SpotInput(String name, String type, Integer opens, Integer closes, Integer opensMinute, Integer closesMinute, Boolean open24Hours, Double latitude, Double longitude) {}
     record LocationInput(Double latitude, Double longitude) {}
     record RatingInput(List<Integer> scores, String review) {}
     record ReportInput(String category, String details) {}
@@ -60,15 +60,17 @@ public class StudySpot {
             default -> input.type();
         };
         require(TYPES.contains(type), "Choose a spot type.");
-        require(input.opens() != null && input.closes() != null && input.opens() >= 0
-            && input.closes() <= 24 && input.opens() < input.closes(), "Closing time must be after opening time.");
+        OpeningHours hours;
+        try { hours = OpeningHours.from(input.opens(), input.closes(), input.opensMinute(), input.closesMinute(), input.open24Hours()); }
+        catch (IllegalArgumentException error) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, error.getMessage()); }
         validateLocation(input.latitude(), input.longitude());
         require(input.latitude() != null, "Choose a map location.");
         long id = db.sql("""
-            insert into studyspot.spots (name, type, opens, closes, latitude, longitude)
-            values (:name, :type, :opens, :closes, :latitude, :longitude) returning id
+            insert into studyspot.spots (name, type, opens, closes, opens_minute, closes_minute, open_24_hours, latitude, longitude)
+            values (:name, :type, :opens, :closes, :opensMinute, :closesMinute, :allDay, :latitude, :longitude) returning id
             """).param("name", name).param("type", type)
-            .param("opens", input.opens()).param("closes", input.closes())
+            .param("opens", hours.legacyOpens()).param("closes", hours.legacyCloses())
+            .param("opensMinute", hours.opensMinute()).param("closesMinute", hours.closesMinute()).param("allDay", hours.allDay())
             .param("latitude", input.latitude(), java.sql.Types.DOUBLE)
             .param("longitude", input.longitude(), java.sql.Types.DOUBLE)
             .query(Long.class).single();
