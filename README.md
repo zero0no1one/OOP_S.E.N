@@ -1,3 +1,11 @@
+# Current Flutter Android build
+
+The complete buildable Flutter/Java source is in **StudySpot-Flutter-source.zip**. Extract it to a new folder, or run `./Build-Flutter-Android.ps1` from this repository after installing Flutter and the Android SDK. The script restores missing Android project files from the bundled archive without replacing existing source edits, then builds the APK. Keep the archive beside the script.
+
+The `mobile_flutter` screens are the current app; `frontend` and the team documentation below remain legacy reference. Android only. Java on Render and Supabase remain in use. Minute/AM–PM hours, stars for criterion input, numeric averages, bookmarks, and in-app travel modes are implemented. Jeepney street paths remain unpublished pending verification.
+
+---
+
 # 📍 StudySpot Map
 
 > **Find, rate, and navigate to the best study spots on campus.**
@@ -254,3 +262,4 @@ We would like to thank:
 - **Batangas State University – The National Engineering University, Alangilan**, for the campus that inspired this app.
 - The open-source communities behind **Leaflet**, **OpenStreetMap**, **OSRM / FOSSGIS**, **Capacitor**, **React**, and **Spring Boot**.
 - **Supabase** for the free PostgreSQL hosting used by live mode.
+
