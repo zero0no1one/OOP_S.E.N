@@ -16,8 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/spots")
 public class StudySpot {
-    private static final Set<String> ZONES = Set.of("lib", "cafe", "a", "b");
-    private static final Set<String> TYPES = Set.of("Library Corner", "Cafe", "Classroom");
+    private static final Set<String> TYPES = Set.of("Library", "Cafe", "Classrooms", "Student Lounges", "Study Hubs", "Park or Botanical Gardens");
     private static final Set<String> ISSUES = Set.of(
         "Broken outlet", "No / slow Wi-Fi", "Too noisy", "Dirty", "Overcrowded", "Other");
     private final JdbcClient db;
@@ -45,7 +44,7 @@ public class StudySpot {
             """).query(String.class).single();
     }
 
-    record SpotInput(String name, String zone, String type, Integer opens, Integer closes, Double x, Double y, Double latitude, Double longitude) {}
+    record SpotInput(String name, String type, Integer opens, Integer closes, Integer opensMinute, Integer closesMinute, Boolean open24Hours, Double latitude, Double longitude) {}
     record LocationInput(Double latitude, Double longitude) {}
     record RatingInput(List<Integer> scores, String review) {}
     record ReportInput(String category, String details) {}
@@ -55,21 +54,23 @@ public class StudySpot {
     @ResponseStatus(HttpStatus.CREATED)
     public Created add(@RequestBody SpotInput input) {
         String name = clean(input.name(), 100, true);
-        require(input.zone() != null && ZONES.contains(input.zone()), "Choose a campus area.");
-        require(input.type() != null && TYPES.contains(input.type()), "Choose a spot type.");
-        require(input.opens() != null && input.closes() != null && input.opens() >= 0
-            && input.closes() <= 24 && input.opens() < input.closes(), "Closing time must be after opening time.");
-        boolean validPin = input.x() == null && input.y() == null
-            || input.x() != null && input.y() != null
-            && input.x() >= 0 && input.x() <= 360 && input.y() >= 0 && input.y() <= 440;
-        require(validPin, "Choose a pin within the campus map.");
+        String type = input.type() == null ? "" : switch (input.type()) {
+            case "Library Corner" -> "Library";
+            case "Classroom" -> "Classrooms";
+            default -> input.type();
+        };
+        require(TYPES.contains(type), "Choose a spot type.");
+        OpeningHours hours;
+        try { hours = OpeningHours.from(input.opens(), input.closes(), input.opensMinute(), input.closesMinute(), input.open24Hours()); }
+        catch (IllegalArgumentException error) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, error.getMessage()); }
         validateLocation(input.latitude(), input.longitude());
+        require(input.latitude() != null, "Choose a map location.");
         long id = db.sql("""
-            insert into studyspot.spots (name, zone, type, opens, closes, x, y, latitude, longitude)
-            values (:name, :zone, :type, :opens, :closes, :x, :y, :latitude, :longitude) returning id
-            """).param("name", name).param("zone", input.zone()).param("type", input.type())
-            .param("opens", input.opens()).param("closes", input.closes())
-            .param("x", input.x(), java.sql.Types.DOUBLE).param("y", input.y(), java.sql.Types.DOUBLE)
+            insert into studyspot.spots (name, type, opens, closes, opens_minute, closes_minute, open_24_hours, latitude, longitude)
+            values (:name, :type, :opens, :closes, :opensMinute, :closesMinute, :allDay, :latitude, :longitude) returning id
+            """).param("name", name).param("type", type)
+            .param("opens", hours.legacyOpens()).param("closes", hours.legacyCloses())
+            .param("opensMinute", hours.opensMinute()).param("closesMinute", hours.closesMinute()).param("allDay", hours.allDay())
             .param("latitude", input.latitude(), java.sql.Types.DOUBLE)
             .param("longitude", input.longitude(), java.sql.Types.DOUBLE)
             .query(Long.class).single();
