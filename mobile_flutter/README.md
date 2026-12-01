@@ -1,4 +1,8 @@
-# StudySpot Android — Flutter 2.0
+## Version 2.1 visual redesign
+
+Cream and forest green, Book + Pin logo (option 1), locally drawn rounded outline icons, adaptive Android launcher artwork, and numeric circular score rings. Unrated spots show an empty ring. Existing rating calculations, stars, bookmarks, API and database remain in use. SVG logo source is in branding/. No new external API or icon dependency is introduced.
+
+# StudySpot Android — Flutter 2.1
 
 The active mobile app uses Flutter/Dart. Android only (API 24+); no supported iOS build. Java 21/Spring Boot remains on Render, with Supabase PostgreSQL for shared spots, ratings and reports. Flutter still uses Gradle to build Android.
 
@@ -20,7 +24,7 @@ Output: build/app/outputs/flutter-apk/app-release.apk.
 
 For an upgrade, set STUDYSPOT_KEYSTORE to the original private keystore before building. Optional STUDYSPOT_STORE_PASSWORD and STUDYSPOT_KEY_PASSWORD default to android for the existing prototype key (alias androiddebugkey). Never commit the key. A different local signing key cannot update the existing installation.
 
-Application ID app.studyspot.map is retained; version 2.0.0 uses code 20. MainActivity reads studyspot-saved from the former WebView origin https://localhost/ and migrates bookmarks once. Physical upgrade testing must retain the old app's data: do not uninstall first.
+Application ID app.studyspot.map is retained; version 2.1.0 uses code 21. MainActivity reads studyspot-saved from the former WebView origin https://localhost/ and migrates bookmarks once. Physical upgrade testing must retain the old app's data: do not uninstall first.
 
 ## Database and backend
 

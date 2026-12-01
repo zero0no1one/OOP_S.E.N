@@ -1,7 +1,7 @@
 name: studyspot
 description: Android StudySpot client with Java and Supabase backend.
 publish_to: none
-version: 2.0.0+20
+version: 2.1.0+21
 environment:
   sdk: '>=3.8.0 <4.0.0'
 dependencies:
@@ -19,3 +19,5 @@ dev_dependencies:
   flutter_lints: 6.0.0
 flutter:
   uses-material-design: true
+  assets:
+    - branding/studyspot-book-pin-512.png
