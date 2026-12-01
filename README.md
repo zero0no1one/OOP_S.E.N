@@ -1,3 +1,11 @@
+# StudySpot 2.1 — Cream and forest green
+
+The Android redesign adds logo 1 (Book + Pin), bundled rounded outline icons, cream/green surfaces, and circular numeric score rings. App ID and signing certificate are retained for upgrades. Eleven Flutter tests cover the existing flows plus the phone-size design, larger text and accessible unrated state.
+
+The complete current source is in **StudySpot-Flutter-source.zip**. Run `./Build-Flutter-Android.ps1` from the repository, or extract the source ZIP to a fresh directory and build `mobile_flutter/`. The helper restores missing source and refreshes managed Android branding resources without replacing other source edits.
+
+---
+
 # Current Flutter Android build
 
 The complete buildable Flutter/Java source is in **StudySpot-Flutter-source.zip**. Extract it to a new folder, or run `./Build-Flutter-Android.ps1` from this repository after installing Flutter and the Android SDK. The script restores missing Android project files from the bundled archive without replacing existing source edits, then builds the APK. Keep the archive beside the script.
