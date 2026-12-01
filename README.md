@@ -58,10 +58,10 @@ Each criterion accepts one to five stars. Overall ratings remain numeric. Select
 Warm cream surfaces, forest-green accents, a Book + Pin logo, and rounded icons bring the interface together.
 
 <div align="center">
-<img src="docs/readme-assets/app-preview.png" alt="Rendered StudySpot Flutter interface showing cream and green cards, bookmarks, and numeric score rings" width="320" />
+<img src="docs/readme-assets/app-screenshot.png" alt="StudySpot Android screenshot showing Explore filters and a cafe card with a numeric rating ring" width="320" />
 </div>
 
-*Rendered Flutter interface preview with illustrative sample data. It is not a screenshot of live community records.*
+*StudySpot on Android: Explore filters, place types, bookmarks, and numeric average ratings.*
 
 > **Stars collect your ratings. Numbers communicate the average.**
 
