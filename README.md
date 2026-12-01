@@ -1,3 +1,11 @@
+# StudySpot 2.1.1 — Place-type map markers
+
+Map spots display their own category icon: Library, Cafe, Classrooms, Student Lounges, Study Hubs, and Park or Botanical Gardens. Add spot previews the selected category. GPS and route-start markers remain distinct. This uses the existing stored place types and needs no new API or database migration.
+
+The full source is in **StudySpot-Flutter-source.zip**; use the root build helper or extract the archive to build the complete Android project.
+
+---
+
 # StudySpot 2.1 — Cream and forest green
 
 The Android redesign adds logo 1 (Book + Pin), bundled rounded outline icons, cream/green surfaces, and circular numeric score rings. App ID and signing certificate are retained for upgrades. Eleven Flutter tests cover the existing flows plus the phone-size design, larger text and accessible unrated state.
