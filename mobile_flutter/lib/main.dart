@@ -9,9 +9,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'data.dart';
 import 'navigation.dart';
+import 'design.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark,
+      systemNavigationBarColor: StudyColors.cream,
+      systemNavigationBarIconBrightness: Brightness.dark,
+    ),
+  );
   runApp(const StudySpotApp());
 }
 
@@ -21,21 +30,7 @@ class StudySpotApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'StudySpot Map',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(indigo),
-        brightness: Brightness.dark,
-        surface: const Color(0xFF171A38),
-      ),
-      scaffoldBackgroundColor: Colors.transparent,
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
-        filled: true,
-      ),
-      cardTheme: const CardThemeData(margin: EdgeInsets.symmetric(vertical: 6)),
-    ),
+    theme: studyTheme(),
     home: const Home(),
   );
 }
@@ -45,13 +40,7 @@ class GradientPage extends StatelessWidget {
   const GradientPage({super.key, required this.child});
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-        colors: [Color(navy), Color(indigo)],
-      ),
-    ),
+    decoration: const BoxDecoration(color: StudyColors.cream),
     child: child,
   );
 }
@@ -250,13 +239,26 @@ class _HomeState extends State<Home> {
     return GradientPage(
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('StudySpot Map'),
+          title: const Row(
+            children: [
+              BrandMark(size: 36),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'StudySpot',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
           backgroundColor: Colors.transparent,
           actions: [
             IconButton(
               onPressed: loading ? null : load,
               tooltip: 'Refresh shared spots',
-              icon: const Icon(Icons.refresh),
+              icon: const StudyIcon(Icons.refresh),
             ),
           ],
         ),
@@ -268,7 +270,7 @@ class _HomeState extends State<Home> {
                 children: [
                   TextButton.icon(
                     onPressed: gpsBusy ? null : gps,
-                    icon: const Icon(Icons.my_location),
+                    icon: const StudyIcon(Icons.my_location),
                     label: Text(
                       gpsBusy
                           ? 'Finding location…'
@@ -328,7 +330,7 @@ class _HomeState extends State<Home> {
                           controller: search,
                           onChanged: (_) => setState(() {}),
                           decoration: const InputDecoration(
-                            prefixIcon: Icon(Icons.search),
+                            prefixIcon: StudyIcon(Icons.search),
                             hintText: 'Search spots or place types',
                           ),
                         ),
@@ -357,6 +359,7 @@ class _HomeState extends State<Home> {
                           ['All', ...placeTypes]
                               .map(
                                 (value) => ChoiceChip(
+                                  avatar: StudyIcon(placeIcon(value), size: 19),
                                   label: Text(value),
                                   selected: type == value,
                                   onSelected: (_) =>
@@ -390,7 +393,7 @@ class _HomeState extends State<Home> {
                           padding: const EdgeInsets.symmetric(vertical: 35),
                           child: Column(
                             children: [
-                              Icon(
+                              StudyIcon(
                                 tab == 3
                                     ? Icons.bookmark_border
                                     : Icons.place_outlined,
@@ -427,17 +430,20 @@ class _HomeState extends State<Home> {
           onDestinationSelected: (value) => setState(() => tab = value),
           destinations: const [
             NavigationDestination(
-              icon: Icon(Icons.explore_outlined),
+              icon: StudyIcon(Icons.explore_outlined),
               label: 'Explore',
             ),
-            NavigationDestination(icon: Icon(Icons.map_outlined), label: 'Map'),
             NavigationDestination(
-              icon: Icon(Icons.add_location_alt_outlined),
+              icon: StudyIcon(Icons.map_outlined),
+              label: 'Map',
+            ),
+            NavigationDestination(
+              icon: StudyIcon(Icons.add_location_alt_outlined),
               label: 'Add spot',
             ),
             NavigationDestination(
-              icon: Icon(Icons.bookmark_border),
-              selectedIcon: Icon(Icons.bookmark),
+              icon: StudyIcon(Icons.bookmark_border),
+              selectedIcon: StudyIcon(Icons.bookmark),
               label: 'Saved',
             ),
           ],
@@ -474,29 +480,84 @@ class SpotCard extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) => Card(
-    child: ListTile(
+    child: InkWell(
       onTap: onTap,
-      title: Text(
-        spot.name,
-        style: const TextStyle(fontWeight: FontWeight.bold),
-      ),
-      subtitle: Text(
-        '${spot.type}\n${spot.allDay ? 'Open 24 hours' : '${timeLabel(spot.opens)} – ${timeLabel(spot.closes)}'} · ${spot.isOpen(DateTime.now()) ? 'Open now' : 'Closed'}'
-        '${position != null && spot.point != null ? '\n${distanceLabel(Geolocator.distanceBetween(position!.latitude, position!.longitude, spot.point!.latitude, spot.point!.longitude))} away · straight-line' : ''}',
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            scoreLabel(spot.score(needs)),
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          IconButton(
-            onPressed: bookmark,
-            tooltip: saved ? 'Remove bookmark' : 'Save spot',
-            icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
-          ),
-        ],
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      StudyIcon(placeIcon(spot.type), size: 20),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          spot.type,
+                          style: const TextStyle(
+                            color: StudyColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    spot.name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 17,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    spot.allDay
+                        ? 'Open 24 hours'
+                        : '${timeLabel(spot.opens)} – ${timeLabel(spot.closes)}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  Text(
+                    spot.isOpen(DateTime.now()) ? 'Open now' : 'Closed',
+                    style: const TextStyle(
+                      color: StudyColors.forest,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                  ),
+                  if (position != null && spot.point != null)
+                    Text(
+                      '${distanceLabel(Geolocator.distanceBetween(position!.latitude, position!.longitude, spot.point!.latitude, spot.point!.longitude))} away · straight-line',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ScoreRing(
+                  value: spot.score(needs),
+                  count: spot.ratings.length,
+                  compact: true,
+                ),
+                IconButton(
+                  onPressed: bookmark,
+                  tooltip: saved ? 'Remove bookmark' : 'Save spot',
+                  icon: StudyIcon(
+                    saved ? Icons.bookmark : Icons.bookmark_border,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -602,9 +663,9 @@ class _SpotMapState extends State<SpotMap> {
                       child: IconButton(
                         tooltip: spot.name,
                         onPressed: () => widget.onSpot?.call(spot),
-                        icon: const Icon(
+                        icon: const StudyIcon(
                           Icons.location_on,
-                          color: Color(0xFF6659FF),
+                          color: StudyColors.forest,
                           size: 42,
                         ),
                       ),
@@ -613,18 +674,18 @@ class _SpotMapState extends State<SpotMap> {
               if (widget.pin != null)
                 Marker(
                   point: widget.pin!,
-                  child: const Icon(
+                  child: const StudyIcon(
                     Icons.add_location_alt,
-                    color: Colors.red,
+                    color: StudyColors.gold,
                     size: 40,
                   ),
                 ),
               if (widget.position != null)
                 Marker(
                   point: positionPoint(widget.position!),
-                  child: const Icon(
+                  child: const StudyIcon(
                     Icons.my_location,
-                    color: Colors.blue,
+                    color: StudyColors.gps,
                     size: 28,
                   ),
                 ),
@@ -811,7 +872,7 @@ class _AddSpotState extends State<AddSpot> {
             padding: const EdgeInsets.all(8),
             child: Text(
               error,
-              style: const TextStyle(color: Colors.orangeAccent),
+              style: const TextStyle(color: StudyColors.error),
             ),
           ),
         const SizedBox(height: 16),
@@ -967,7 +1028,7 @@ class _SpotDetailsState extends State<SpotDetails> {
               final success = await widget.bookmark();
               if (mounted && success) setState(() => saved = !saved);
             },
-            icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
+            icon: StudyIcon(saved ? Icons.bookmark : Icons.bookmark_border),
           ),
         ],
       ),
@@ -982,9 +1043,14 @@ class _SpotDetailsState extends State<SpotDetails> {
                   ? 'Open 24 hours'
                   : '${timeLabel(spot.opens)} – ${timeLabel(spot.closes)} · Philippine time',
             ),
-            Text(
-              '${scoreLabel(spot.score())} overall · ${spot.ratings.length} ratings',
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: ScoreRing(
+                  value: spot.score(),
+                  count: spot.ratings.length,
+                ),
+              ),
             ),
             if (spot.point != null) ...[
               const SizedBox(height: 12),
@@ -999,7 +1065,7 @@ class _SpotDetailsState extends State<SpotDetails> {
                     builder: (_) => NavigationPage(spot: spot, api: widget.api),
                   ),
                 ),
-                icon: const Icon(Icons.directions),
+                icon: const StudyIcon(Icons.directions),
                 label: const Text('Navigate here'),
               ),
             ],
@@ -1144,11 +1210,11 @@ class _ReviewFormState extends State<ReviewForm> {
                           onPressed: busy
                               ? null
                               : () => setState(() => scores[entry.key] = i + 1),
-                          icon: Icon(
+                          icon: StudyIcon(
                             i < scores[entry.key]
                                 ? Icons.star
                                 : Icons.star_border,
-                            color: Colors.amber,
+                            color: StudyColors.gold,
                           ),
                         ),
                       ),
@@ -1174,7 +1240,7 @@ class _ReviewFormState extends State<ReviewForm> {
               ),
             ),
             if (error.isNotEmpty)
-              Text(error, style: const TextStyle(color: Colors.orangeAccent)),
+              Text(error, style: const TextStyle(color: StudyColors.error)),
             FilledButton(
               onPressed: busy ? null : submit,
               child: Text(busy ? 'Saving…' : 'Submit'),

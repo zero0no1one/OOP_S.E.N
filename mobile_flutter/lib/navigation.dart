@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'data.dart';
+import 'design.dart';
 import 'main.dart' show GradientPage, SpotMap, locate, positionPoint, errorText;
 
 class RouteStep {
@@ -371,8 +372,8 @@ class _NavigationPageState extends State<NavigationPage>
                       )
                       .toList(),
                   color: leg['mode'] == 'walk'
-                      ? Colors.teal
-                      : Colors.deepPurpleAccent,
+                      ? StudyColors.walk
+                      : StudyColors.forest,
                   strokeWidth: 5,
                 ),
               )
@@ -382,7 +383,7 @@ class _NavigationPageState extends State<NavigationPage>
         : [
             Polyline(
               points: route!.points,
-              color: const Color(0xFF6554FF),
+              color: StudyColors.forest,
               strokeWidth: 6,
             ),
           ];
@@ -400,6 +401,7 @@ class _NavigationPageState extends State<NavigationPage>
                 ['Car', 'Motorcycle', 'Walk', 'Jeepney']
                     .map(
                       (value) => ChoiceChip(
+                        avatar: StudyIcon(travelIcon(value), size: 19),
                         label: Text(value),
                         selected: mode == value,
                         onSelected: busy
@@ -451,7 +453,7 @@ class _NavigationPageState extends State<NavigationPage>
                     if (error.isNotEmpty)
                       Text(
                         error,
-                        style: const TextStyle(color: Colors.orangeAccent),
+                        style: const TextStyle(color: StudyColors.error),
                       ),
                     if (route == null && jeepLegs.isEmpty) ...[
                       Text(
@@ -534,7 +536,7 @@ class _NavigationPageState extends State<NavigationPage>
                     ],
                     ...jeepLegs.map(
                       (leg) => ListTile(
-                        leading: Icon(
+                        leading: StudyIcon(
                           leg['mode'] == 'walk'
                               ? Icons.directions_walk
                               : Icons.directions_bus,

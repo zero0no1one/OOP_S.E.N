@@ -20,8 +20,6 @@ const issueTypes = [
   'Overcrowded',
   'Other',
 ];
-const navy = 0xFF08091F;
-const indigo = 0xFF312BAC;
 
 class Spot {
   final Map<String, dynamic> json;
