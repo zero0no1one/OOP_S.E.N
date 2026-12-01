@@ -567,6 +567,7 @@ class SpotMap extends StatefulWidget {
   final List<Spot> spots;
   final Position? position;
   final LatLng? pin;
+  final String? pinType;
   final ValueChanged<LatLng>? onPin;
   final ValueChanged<Spot>? onSpot;
   final List<Polyline> lines;
@@ -575,6 +576,7 @@ class SpotMap extends StatefulWidget {
     this.spots = const [],
     this.position,
     this.pin,
+    this.pinType,
     this.onPin,
     this.onSpot,
     this.lines = const [],
@@ -660,25 +662,27 @@ class _SpotMapState extends State<SpotMap> {
                       point: spot.point!,
                       width: 52,
                       height: 52,
-                      child: IconButton(
-                        tooltip: spot.name,
-                        onPressed: () => widget.onSpot?.call(spot),
-                        icon: const StudyIcon(
-                          Icons.location_on,
-                          color: StudyColors.forest,
-                          size: 42,
-                        ),
+                      child: SpotMarker(
+                        name: spot.name,
+                        type: spot.type,
+                        onTap: widget.onSpot == null
+                            ? null
+                            : () => widget.onSpot!(spot),
                       ),
                     ),
                   ),
               if (widget.pin != null)
                 Marker(
                   point: widget.pin!,
-                  child: const StudyIcon(
-                    Icons.add_location_alt,
-                    color: StudyColors.gold,
-                    size: 40,
-                  ),
+                  width: 52,
+                  height: 52,
+                  child: widget.pinType != null
+                      ? SpotMarker(name: 'New spot', type: widget.pinType!)
+                      : const StudyIcon(
+                          Icons.add_location_alt,
+                          color: StudyColors.gold,
+                          size: 40,
+                        ),
                 ),
               if (widget.position != null)
                 Marker(
@@ -806,6 +810,7 @@ class _AddSpotState extends State<AddSpot> {
             child: SpotMap(
               position: widget.position,
               pin: pin,
+              pinType: type,
               onPin: busy ? null : (value) => setState(() => pin = value),
             ),
           ),

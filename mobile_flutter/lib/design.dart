@@ -589,3 +589,59 @@ class _ScorePainter extends CustomPainter {
   bool shouldRepaint(covariant _ScorePainter oldDelegate) =>
       fraction != oldDelegate.fraction || width != oldDelegate.width;
 }
+
+/// Shared place-type badge for browsing markers and the Add spot pin preview.
+class SpotMarker extends StatelessWidget {
+  final String name, type;
+  final VoidCallback? onTap;
+  const SpotMarker({
+    super.key,
+    required this.name,
+    required this.type,
+    this.onTap,
+  });
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '$name, $type',
+    button: onTap != null,
+    child: Tooltip(
+      message: '$name · $type',
+      excludeFromSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 26,
+          child: SizedBox.square(
+            dimension: 52,
+            child: Center(
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: StudyColors.forest,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: StudyColors.paper, width: 2.5),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x33000000),
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: StudyIcon(
+                    placeIcon(type),
+                    color: StudyColors.paper,
+                    size: 25,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
