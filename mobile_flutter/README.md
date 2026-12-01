@@ -1,3 +1,7 @@
+## Version 2.1.1 place markers
+
+Map spots now use the corresponding place-type icon: book, cafe cup, classroom board, lounge chair, study lamp or tree. The same badge is used in map previews and navigation destinations. Add spot previews the selected type; GPS and manually selected route starts keep their separate symbols. Tapping a browsing marker still opens its spot details. No database migration or additional API is required.
+
 ## Version 2.1 visual redesign
 
 Cream and forest green, Book + Pin logo (option 1), locally drawn rounded outline icons, adaptive Android launcher artwork, and numeric circular score rings. Unrated spots show an empty ring. Existing rating calculations, stars, bookmarks, API and database remain in use. SVG logo source is in branding/. No new external API or icon dependency is introduced.
@@ -24,7 +28,7 @@ Output: build/app/outputs/flutter-apk/app-release.apk.
 
 For an upgrade, set STUDYSPOT_KEYSTORE to the original private keystore before building. Optional STUDYSPOT_STORE_PASSWORD and STUDYSPOT_KEY_PASSWORD default to android for the existing prototype key (alias androiddebugkey). Never commit the key. A different local signing key cannot update the existing installation.
 
-Application ID app.studyspot.map is retained; version 2.1.0 uses code 21. MainActivity reads studyspot-saved from the former WebView origin https://localhost/ and migrates bookmarks once. Physical upgrade testing must retain the old app's data: do not uninstall first.
+Application ID app.studyspot.map is retained; version 2.1.1 uses code 22. MainActivity reads studyspot-saved from the former WebView origin https://localhost/ and migrates bookmarks once. Physical upgrade testing must retain the old app's data: do not uninstall first.
 
 ## Database and backend
 
